@@ -1,14 +1,14 @@
 # taf-mosdepth
 
-`taf-mosdepth` packages mosdepth `0.3.14-r1`, a fast depth and coverage calculator for BAM and CRAM alignment files.
+`taf-mosdepth` packages mosdepth `0.3.14-r2`, a fast depth and coverage calculator for BAM and CRAM alignment files.
 
 Package identity:
 
 - name: `mosdepth`
 - command: `taf-mosdepth`
 - kind: `tool`
-- TAFFISH version: `0.3.14-r1`
-- container image: `ghcr.io/taffish/mosdepth:0.3.14-r1`
+- TAFFISH version: `0.3.14-r2`
+- container image: `ghcr.io/taffish/mosdepth:0.3.14-r2`
 - upstream release/tag: `v0.3.14`
 - runtime version string: `mosdepth 0.3.14`
 - native container platform: `linux/amd64`
@@ -110,12 +110,16 @@ The packaged upstream binaries are x86-64 only. Docker and Podman runs request `
 
 Smoke tests cover version/help/static-linkage checks, summary-only output, per-base output, BED interval output, thresholds, quantized labels, the v0.3.14 chrom-end region fix, and `mosdepth_d4 --help`. They do not run a full D4 write path because D4 output size is data- and reference-dependent, and they do not test remote BAM/CRAM URLs or large production datasets.
 
+## License Boundary
+
+The TAFFISH app packaging files are licensed under Apache-2.0. The packaged upstream mosdepth software is covered by: MIT. Bundled third-party components, datasets, models, and external resources keep their own license terms.
+
 ## Upstream
 
 - Upstream repository: <https://github.com/brentp/mosdepth>
 - Upstream release: <https://github.com/brentp/mosdepth/releases/tag/v0.3.14>
 - Upstream documentation: <https://github.com/brentp/mosdepth#usage>
-- License: MIT
+- Upstream license: MIT
 
 Citation:
 

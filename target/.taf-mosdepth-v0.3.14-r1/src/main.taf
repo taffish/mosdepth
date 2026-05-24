@@ -1,2 +1,0 @@
-<taf-app:container:ghcr.io/taffish/mosdepth:0.3.14-r1$@[docker: --platform linux/amd64][podman: --platform linux/amd64]>
-mosdepth ::*ARGV*::

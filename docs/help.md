@@ -1,4 +1,4 @@
-taf-mosdepth 0.3.14-r1
+taf-mosdepth 0.3.14-r2
 
 Mosdepth v0.3.14 for fast BAM/CRAM depth and coverage calculation.
 The default upstream command is mosdepth.
@@ -68,6 +68,12 @@ Platform:
   Official upstream binaries are x86-64 static executables.
   Docker and Podman runs request --platform linux/amd64.
   On arm64 hosts this is amd64 emulation, not native arm64 support.
+
+License:
+  TAFFISH app packaging: Apache-2.0.
+  Upstream software: MIT.
+  Bundled components, data, models, and external resources keep their
+  own license terms.
 
 Boundaries:
   Inputs should be sorted and indexed BAM or CRAM files prepared outside this
