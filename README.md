@@ -1,126 +1,206 @@
 # taf-mosdepth
 
-`taf-mosdepth` packages mosdepth `0.3.14-r2`, a fast depth and coverage calculator for BAM and CRAM alignment files.
+Mosdepth `0.3.15-r1` calculates depth and coverage from sorted, indexed BAM/CRAM
+files. The default command is `mosdepth`; `mosdepth_d4` provides D4 output.
+The official upstream programs and algorithms are unchanged.
 
-Package identity:
+Package: `mosdepth`; command: `taf-mosdepth`; kind: `tool`.
+Image: `ghcr.io/taffish/mosdepth:0.3.15-r1`; native platform: `linux/amd64`.
+Upstream: v0.3.15 (MIT); packaging: Apache-2.0.
 
-- name: `mosdepth`
-- command: `taf-mosdepth`
-- kind: `tool`
-- TAFFISH version: `0.3.14-r2`
-- container image: `ghcr.io/taffish/mosdepth:0.3.14-r2`
-- upstream release/tag: `v0.3.14`
-- runtime version string: `mosdepth 0.3.14`
-- native container platform: `linux/amd64`
-- upstream license: MIT
-- `mosdepth` SHA256: `c5182b74a8f1b66710efa16e122cbc8a197834874b103e7c5c0bd9a6265ae7b6`
-- `mosdepth_d4` SHA256: `d94d545aef6490ea91f348bcebb2ed74b3e2d1c635abc10d8a65dc8387606160`
-- source archive SHA256: `abac67de4547dc5642efd46846044d6b3536d2ca3443b4ca172446edf82eeb42`
+## Install and start
 
-## What Is Included
-
-This app installs the official upstream static Linux release binaries:
-
-- `mosdepth`
-- `mosdepth_d4`, the D4-enabled binary for `--d4` output
-
-The image also includes a small upstream test-data subset under `/opt/mosdepth/share/testdata` for smoke verification. It does not install Samtools, aligners, reference genomes, or plotting dependencies.
-
-## Command Mode
-
-`taf-mosdepth --help` prints this TAFFISH app help. `taf-mosdepth -- --help` passes `--help` to the default upstream `mosdepth` command.
-
-Mosdepth's first required argument is an output prefix, so normal runs should either use `--` before upstream arguments or use command mode with the executable name:
+After publication:
 
 ```sh
-taf-mosdepth -- -n sample sample.bam
-taf-mosdepth -- --by targets.bed sample sample.bam
+taf install mosdepth 0.3.15-r1
+taf-mosdepth --help
+taf-mosdepth -- --help
 taf-mosdepth mosdepth -n sample sample.bam
+```
+
+For this unsubmitted candidate, run `taf check` and `taf build` in the app root,
+then replace `taf-mosdepth` in examples with `./target/taf-mosdepth-v0.3.15-r1`
+(or install locally with `taf install --from .`).
+
+## Command mode and paths
+
+Wrapper `--help`, `--version`, and `--compile` describe the app or runner.
+`taf-mosdepth -- --help` and `taf-mosdepth -- --version` reach upstream.
+Use the explicit executable before positional prefixes. A leading non-option,
+even after `--`, can select command mode; `taf-mosdepth -- sample sample.bam`
+is not a reliable way to run a prefix named sample.
+
+TAFFISH uses a shell-command layer. For spaced command-mode arguments, keep
+literal quotes inside the argument (outer double quotes are consumed by the host shell):
+
+```sh
+taf-mosdepth mosdepth -n "'sample result'" "'input with spaces.bam'"
+```
+
+Work in a writable project directory. Relative inputs resolve there and the output
+prefix may include an existing writable directory. Do not interpolate untrusted
+text as a shell expression; see `--compile` when checking a complex command.
+
+## Common tasks
+
+```sh
+# Per-base BED.gz plus summary and distribution:
+taf-mosdepth mosdepth sample sample.bam
+# Summary only; fast mode skips CIGAR and paired-overlap correction:
+taf-mosdepth mosdepth -n --fast-mode sample sample.bam
+# BED means and threshold counts:
+taf-mosdepth mosdepth -n --by targets.bed --thresholds 1,10,20,30 sample sample.bam
+# Quantized labels: pass environment variables inside the container:
+taf-mosdepth env MOSDEPTH_Q0=NO_COVERAGE MOSDEPTH_Q1=COVERED mosdepth -n --quantize 0:1:1000 sample sample.bam
+# Exclude exact string tags, including optical duplicates:
+taf-mosdepth mosdepth -n -F 772 --exclude-tag DT:SQ sample sample.bam
+# Multiple exclusions; reads without these tags remain:
+taf-mosdepth mosdepth -n -F 772 --exclude-tag DT:SQ,DT:LB sample sample.bam
+# Real D4 output (can be large for long reference sequences):
 taf-mosdepth mosdepth_d4 --d4 sample sample.bam
+# CRAM needs its matching local reference:
+taf-mosdepth mosdepth -n -f reference.fa sample sample.cram
 ```
 
-Avoid `taf-mosdepth sample sample.bam`; with `command_mode = true`, TAFFISH may treat `sample` as a container command rather than as the mosdepth output prefix.
+`-F 772` keeps duplicate-flagged reads while retaining the other default exclusions;
+without it, default `-F 1796` already excludes all duplicate-flagged reads.
+`--exclude-tag` accepts exact string values, not a regular expression.
+`--fragment-mode` and `--fast-mode` are mutually exclusive.
+`-t N` controls BAM decompression threads (default 0); it does not parallelize
+the main coverage calculation.
 
-## Common Workflows
+## Outputs and failures
 
-Summary and distribution only:
+Outputs use the supplied prefix: `.mosdepth.summary.txt`,
+`.mosdepth.global.dist.txt`, `.per-base.bed.gz` (unless `-n`),
+`.regions.bed.gz` (`--by`), `.thresholds.bed.gz` (`--thresholds`),
+`.quantized.bed.gz` (`--quantize`), or `.per-base.d4` (`mosdepth_d4 --d4`).
+Indexed compressed outputs may also have CSI files.
+
+The program does not sort/index alignments, acquire a reference, or manage a
+database. Missing indexes, invalid options, unreadable inputs or unwritable output
+directories are errors. A failed run may leave partial outputs: retain the log,
+correct the input and use a new output prefix. It is not an atomic installer;
+do not treat an existing output as proof of a successful run.
+
+## Backends, resources and sharing
+
+Native image: `linux/amd64`, using the two official static x86-64 binaries.
+The manifest does not claim native ARM64. Docker/Podman automatically request
+`--platform linux/amd64`; ARM hosts require working amd64 emulation.
+Apptainer use is on native x86-64 Linux.
 
 ```sh
-taf-mosdepth -- -n --fast-mode sample sample.bam
+TAFFISH_CONTAINER_BACKEND=docker taf-mosdepth mosdepth -n sample sample.bam
+TAFFISH_CONTAINER_BACKEND=podman taf-mosdepth mosdepth -n sample sample.bam
+TAFFISH_CONTAINER_BACKEND=apptainer taf-mosdepth mosdepth -n sample sample.bam
 ```
 
-Per-base depth:
+Reference FASTA/FAI, BAM/BAI (or CSI), CRAM/CRAI and BED are project-specific inputs.
+Mosdepth defines no shared download catalogue. Choose the reference matching
+the alignment's assembly; supply an already indexed FASTA. No automatic download,
+discovery, network fallback, resource installer or mutable global cache is added.
+
+Coverage decoding requests alignment fields rather than the read sequence. In
+the synthetic CRAM test, the unchanged official binary accepted a same-length
+FASTA with different bases and returned the same coverage. A successful run is
+therefore not a reference-content/MD5 validation; verify assembly and reference
+checksums separately before analysis. Missing reference paths still fail clearly.
+
+An administrator can prepare and verify one reference directory, make directories
+searchable and files readable to intended users (for example 0755/0644), then
+all ordinary users bind it read-only. Outputs stay in each user's project.
+Reference/data licenses remain those of their providers; confirm them before sharing.
 
 ```sh
-taf-mosdepth -- sample sample.bam
+REFS=/srv/taffish/reference
+TAFFISH_CONTAINER_BACKEND=docker TAFFISH_DOCKER_RUN_ARGS="-v '$REFS:/refs:ro'" taf-mosdepth mosdepth -n -f /refs/reference.fa sample sample.cram
+TAFFISH_CONTAINER_BACKEND=podman TAFFISH_PODMAN_RUN_ARGS="-v '$REFS:/refs:ro'" taf-mosdepth mosdepth -n -f /refs/reference.fa sample sample.cram
+TAFFISH_CONTAINER_BACKEND=apptainer TAFFISH_APPTAINER_RUN_ARGS="--bind '$REFS:/refs:ro'" taf-mosdepth mosdepth -n -f /refs/reference.fa sample sample.cram
 ```
 
-Mean depth over BED intervals:
+These bind forms also preserve spaces in REFS. Resolve an intended symlink to
+its real directory before binding it. If site policy denies a bind, put the
+matching reference and index in the project directory and use `-f reference.fa`.
+On macOS, VM file-sharing can alter the permission behavior of host directories;
+do not use host `chmod` alone as a container access-control guarantee. Keep the
+explicit read-only bind for shared references.
+Upstream `REF_PATH` may supply the FASTA default; pass it explicitly with
+`taf-mosdepth env REF_PATH=/refs/reference.fa mosdepth ...` and the same bind.
+Prefer explicit `-f` for reproducibility. Remote alignment URLs are outside this
+candidate's tested offline contract.
+
+## Offline distribution plots
+
+The independent upstream `plot-dist.py` reads one or more distribution tables
+and creates one standalone HTML file. Mosdepth does not call it automatically.
 
 ```sh
-taf-mosdepth -- -n --by targets.bed sample sample.bam
+taf-mosdepth mosdepth -n sample sample.bam
+taf-mosdepth plot-dist.py -o distribution.html sample.mosdepth.global.dist.txt
+taf-mosdepth plot-dist.py -o comparison.html sample.mosdepth.global.dist.txt other.mosdepth.global.dist.txt
+taf-mosdepth plot-dist.py -o "'coverage report.html'" "'sample result.mosdepth.global.dist.txt'"
 ```
 
-Threshold counts for each interval:
+Open the resulting HTML directly in a browser; it can be copied elsewhere and
+read offline. Hover inspects curves, drag zooms, and double-click resets.
+No server, port, login, TLS endpoint or browser inside the container is required.
+The commands use the same Docker/Podman/Apptainer selection shown above.
+The output directory must exist and be writable. As upstream, an existing output
+file is overwritten; use a new filename to retain an older report. Input/serialization
+errors are detected before opening the output; an I/O failure while writing may
+still leave a partial file. Keep the error log and rerun after correcting it.
 
-```sh
-taf-mosdepth -- -n --by targets.bed --thresholds 1,10,20,30 sample sample.bam
-```
+This is the official v0.3.15 script with a disclosed presentation-only patch:
+fix the malformed HTML, use opaque plot IDs, escape chromosome/sample labels in
+their HTML/JSON/Plotly contexts, and embed checksum-pinned Plotly basic 2.35.2.
+Its chromosome exclusions, low-proportion filtering, downsampling, rounding,
+curve values and stdout summary are unchanged. The plots therefore do not show
+every raw point or excluded contig; retain the original distribution tables.
+This is not a new analysis algorithm or a TAFFISH report-render service.
 
-Quantized callable-style regions:
+## Included scope
 
-```sh
-MOSDEPTH_Q0=NO_COVERAGE MOSDEPTH_Q1=LOW_COVERAGE MOSDEPTH_Q2=CALLABLE \
-  taf-mosdepth -- -n --quantize 0:1:5:150: sample sample.bam
-```
+The image includes both official binaries, upstream MIT license, README/CHANGES
+and the upstream tiny test directory at `/opt/mosdepth/share/testdata`, plus
+Python 3 and the small fixed Plotly basic bundle for `plot-dist.py`.
+It does not install Samtools, aligners, reference genomes or a GUI service.
+The original unmodified plotting source is retained at
+`/opt/mosdepth/share/doc/mosdepth/plot-dist.upstream.py`; the packaged adaptation
+is `/opt/mosdepth/bin/plot-dist.py`. Plotly and Mosdepth retain their MIT licenses
+under `/opt/mosdepth/share/licenses/`. Plotly is a bundled runtime asset, not a
+downloadable model/database; no per-user or system-wide resource installer is needed.
 
-D4 per-base output:
+## Provenance, licenses and reproducibility
 
-```sh
-taf-mosdepth mosdepth_d4 --d4 sample sample.bam
-```
+- Upstream tag: `v0.3.15`, commit `aa285a8d103de4982cbb2ffcef249c2b97ed09ca`.
+- Image: `ghcr.io/taffish/mosdepth:0.3.15-r1`; runtime: `mosdepth 0.3.15`.
+- Main program SHA256: `8abd890f5ceeddebc10315cfdef5b909713be4fb67610b7d089f4dc25cf0cde2`.
+- D4 program SHA256: `bea717e15099774717e0ca03f996cf72a33d0134f292b5cb2f75368d57866ca0`.
+- Source archive SHA256: `7fc4bacd5cd1fecad76c93f08921e32efaad2ebabccd7a65e6f4fdf9095ea08e`.
+- Plotly basic 2.35.2 SHA256: `138c2e81014b979dc00867a93da55b7605a17495ee78dd7afb433b7f021dfcfa`.
+- Base image is digest-pinned; apt fetch tools and runtime Python follow bookworm repositories.
+  Source availability and apt revisions can drift; Dockerfile comments state the
+  repair boundary. Never accept a changed binary by removing checksum checks.
+- TAFFISH packaging: Apache-2.0. Upstream Mosdepth: MIT. Included third-party
+  components retain their own terms; the static binaries are distributed unchanged.
+  The upstream-derived `docker/plot-dist.py` retains the MIT notice reproduced
+  in [UPSTREAM-LICENSE](UPSTREAM-LICENSE); the packaging license does not replace it.
+- Citation: Pedersen BS, Quinlan AR (2018), Bioinformatics,
+  DOI `10.1093/bioinformatics/btx699`, PMID `29096012`.
 
-CRAM input with a reference FASTA:
-
-```sh
-taf-mosdepth -- -n --fast-mode -f reference.fa sample sample.cram
-```
-
-## Outputs
-
-Depending on options, mosdepth writes:
-
-- `<prefix>.mosdepth.global.dist.txt`
-- `<prefix>.mosdepth.summary.txt`
-- `<prefix>.per-base.bed.gz`
-- `<prefix>.regions.bed.gz`
-- `<prefix>.quantized.bed.gz`
-- `<prefix>.thresholds.bed.gz`
-- D4 output when using `mosdepth_d4 --d4`
-
-Per-base output can be large. Use `-n`, `--by`, `--quantize`, or `--thresholds` when summary, regional, callable, or threshold output is sufficient.
-
-## Boundaries
-
-This app packages mosdepth itself. It expects users to provide sorted and indexed BAM or CRAM files. It does not create alignments, sort/index BAMs, build reference indexes, or provide reference genomes.
-
-The upstream release binaries are static and have no runtime `libhts.so` dependency. CRAM decoding still follows normal htslib behavior and may require a matching reference FASTA via `-f` or site-specific reference configuration.
-
-The packaged upstream binaries are x86-64 only. Docker and Podman runs request `--platform linux/amd64` through `src/main.taf`. On arm64 hosts this is amd64 emulation, not native arm64 support. Apptainer availability depends on the local system's ability to run amd64 images.
-
-Smoke tests cover version/help/static-linkage checks, summary-only output, per-base output, BED interval output, thresholds, quantized labels, the v0.3.14 chrom-end region fix, and `mosdepth_d4 --help`. They do not run a full D4 write path because D4 output size is data- and reference-dependent, and they do not test remote BAM/CRAM URLs or large production datasets.
-
-## License Boundary
-
-The TAFFISH app packaging files are licensed under Apache-2.0. The packaged upstream mosdepth software is covered by: MIT. Bundled third-party components, datasets, models, and external resources keep their own license terms.
-
-## Upstream
-
-- Upstream repository: <https://github.com/brentp/mosdepth>
-- Upstream release: <https://github.com/brentp/mosdepth/releases/tag/v0.3.14>
-- Upstream documentation: <https://github.com/brentp/mosdepth#usage>
-- Upstream license: MIT
-
-Citation:
-
-- Pedersen BS, Quinlan AR. 2018. mosdepth: quick coverage calculation for genomes and exomes. Bioinformatics. DOI: `10.1093/bioinformatics/btx699`, PMID: `29096012`.
+See the [official release](https://github.com/brentp/mosdepth/releases/tag/v0.3.15)
+and [upstream usage](https://github.com/brentp/mosdepth#usage).
+The 2026-10-30 candidate passed a native x86-64 build and real-wrapper checks on
+Docker, Podman and Apptainer, including offline coverage/D4/HTML generation,
+read-only references, ordinary-user permissions, literal labels, invalid inputs,
+recovery and repeat runs. The same amd64 image is additionally checked under
+Docker/Podman emulation on an ARM Mac; this is not a native ARM64 build.
+The uncompressed Docker image is 225,914,721 bytes (215 MiB), about 42 MiB more
+than the CLI-only candidate. The increase is Python and the 1.02 MiB Plotly basic
+bundle; no full browser, GUI server or scientific Python stack is installed.
+Build-time checks are limited to exact version identity and one tiny coverage run.
+Full diagnostics remain maintainer evidence; tiny packaging tests are not
+scientific validation of a production dataset. Publication and public CI/Index
+verification remain separate steps.

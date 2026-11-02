@@ -1,0 +1,50 @@
+[package]
+name = "mosdepth"
+kind = "tool"
+version = "0.3.15"
+release = 1
+license = "Apache-2.0"
+main = "src/main.taf"
+
+[repository]
+url = "https://github.com/taffish/mosdepth"
+
+[command]
+name = "taf-mosdepth"
+
+[runtime]
+pipe = true
+command_mode = true
+
+[container]
+image = "ghcr.io/taffish/mosdepth:0.3.15-r1"
+dockerfile = "docker/Dockerfile"
+build_platforms = "linux/amd64"
+
+[meta]
+domain = "bio"
+categories = ["coverage", "depth", "alignment", "quality-control", "bam", "cram"]
+keywords = ["mosdepth", "coverage", "depth", "BAM", "CRAM", "BED", "D4", "per-base", "per-region", "quantize", "thresholds", "fragment-mode", "exclude-tag"]
+description = "Fast BAM/CRAM depth and coverage calculation for WGS, exome, and targeted sequencing."
+
+[upstream]
+name = "mosdepth"
+type = "github"
+repo = "brentp/mosdepth"
+homepage = "https://github.com/brentp/mosdepth"
+manual = "https://github.com/brentp/mosdepth#usage"
+release_url = "https://github.com/brentp/mosdepth/releases/tag/v0.3.15"
+downloads = "https://github.com/brentp/mosdepth/releases/download/v0.3.15/mosdepth; https://github.com/brentp/mosdepth/releases/download/v0.3.15/mosdepth_d4; https://codeload.github.com/brentp/mosdepth/tar.gz/refs/tags/v0.3.15"
+version = "0.3.15"
+license = "MIT"
+citation = "Pedersen and Quinlan 2018, mosdepth: quick coverage calculation for genomes and exomes"
+doi = "10.1093/bioinformatics/btx699"
+pmid = "29096012"
+watch = "tags"
+strip_prefix = "v"
+
+[smoke]
+backend = "docker"
+timeout = 120
+exist = ["mosdepth", "mosdepth_d4", "sh", "grep", "gzip", "awk", "python3", "plot-dist.py"]
+test = ["sh /opt/mosdepth/share/taffish/smoke.sh identity", "sh /opt/mosdepth/share/taffish/smoke.sh help", "sh /opt/mosdepth/share/taffish/smoke.sh summary", "sh /opt/mosdepth/share/taffish/smoke.sh perbase", "sh /opt/mosdepth/share/taffish/smoke.sh regions", "sh /opt/mosdepth/share/taffish/smoke.sh quantize", "sh /opt/mosdepth/share/taffish/smoke.sh tags", "sh /opt/mosdepth/share/taffish/smoke.sh d4", "sh /opt/mosdepth/share/taffish/smoke.sh chrom-end", "sh /opt/mosdepth/share/taffish/smoke.sh plot", "sh /opt/mosdepth/share/taffish/smoke.sh plot-errors"]

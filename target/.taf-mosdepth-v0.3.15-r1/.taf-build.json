@@ -1,0 +1,6 @@
+{
+  "artifact": "taf-mosdepth-v0.3.15-r1",
+  "schema": "taffish.build/v1",
+  "source_sha256": "151c3c7daa37573a7f37f479ef19e71a6296d240e764101422d0bd88df8a750a",
+  "wrapper_sha256": "e4c7ba57cf1b7f513b7a809d181be015415c9ce9d6d6fdc0ac7574565832e614"
+}

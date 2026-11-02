@@ -1,85 +1,79 @@
-taf-mosdepth 0.3.14-r2
+taf-mosdepth 0.3.15-r1
 
-Mosdepth v0.3.14 for fast BAM/CRAM depth and coverage calculation.
-The default upstream command is mosdepth.
+Calculate depth/coverage from sorted, indexed BAM or CRAM files.
+Default upstream command: mosdepth. Work in a writable project directory.
 
-Usage:
-  taf-mosdepth -- --help
-  taf-mosdepth -- -n sample sample.bam
-  taf-mosdepth -- --by targets.bed sample sample.bam
-  taf-mosdepth mosdepth_d4 --d4 sample sample.bam
+Start:
+  taf-mosdepth --help             Installed app help.
+  taf-mosdepth -- --help          Upstream options.
+  taf-mosdepth -- --version       Upstream version.
+  taf-mosdepth --compile          Inspect the generated runner.
+  taf-mosdepth mosdepth -n sample sample.bam
 
-Wrapper options:
-  taf-mosdepth --help       Show this TAFFISH help.
-  taf-mosdepth --version    Show the TAFFISH package version.
-  taf-mosdepth --compile    Print the generated runner.
-  taf-mosdepth -- --help    Show upstream mosdepth help.
+Use an explicit executable before a positional output prefix. A leading
+non-option, even after --, can be treated as a command rather than a prefix.
+For spaces, retain literal quotes through the TAFFISH shell-command layer:
+  taf-mosdepth mosdepth -n "'sample result'" "'input with spaces.bam'"
 
-Default upstream command:
-  mosdepth
-
-Command mode:
-  Mosdepth's first required argument is an output prefix. Because command_mode
-  is enabled, use -- before normal mosdepth arguments, or include the executable
-  name explicitly:
-
-    taf-mosdepth -- -n sample sample.bam
-    taf-mosdepth mosdepth -n sample sample.bam
-    taf-mosdepth mosdepth_d4 --d4 sample sample.bam
-
-  Avoid:
-
-    taf-mosdepth sample sample.bam
-
-Common workflows:
-  Summary and distribution only:
-    taf-mosdepth -- -n --fast-mode sample sample.bam
-
+Common tasks:
   Per-base depth:
-    taf-mosdepth -- sample sample.bam
+    taf-mosdepth mosdepth sample sample.bam
+  Summary only (fast mode skips CIGAR/mate-overlap correction):
+    taf-mosdepth mosdepth -n --fast-mode sample sample.bam
+  BED interval means and threshold counts:
+    taf-mosdepth mosdepth -n --by targets.bed --thresholds 1,10,20,30 sample sample.bam
+  Quantized labels, explicitly passed into the container:
+    taf-mosdepth env MOSDEPTH_Q0=NO_COVERAGE MOSDEPTH_Q1=COVERED mosdepth -n --quantize 0:1:1000 sample sample.bam
+  Exclude exact string tags (comma-separated, not regular expressions):
+    taf-mosdepth mosdepth -n -F 772 --exclude-tag DT:SQ,DT:LB sample sample.bam
+  D4 per-base output:
+    taf-mosdepth mosdepth_d4 --d4 sample sample.bam
+  CRAM with matching indexed reference:
+    taf-mosdepth mosdepth -n -f reference.fa sample sample.cram
 
-  BED interval means:
-    taf-mosdepth -- -n --by targets.bed sample sample.bam
+-F 1796 (default) excludes all duplicate-flagged reads. -F 772 keeps them,
+so --exclude-tag can exclude selected duplicates. Reads lacking the tag remain.
+--fragment-mode and --fast-mode cannot be combined.
 
-  Threshold counts:
-    taf-mosdepth -- -n --by targets.bed --thresholds 1,10,20,30 sample sample.bam
+Backend selection:
+  Docker: TAFFISH_CONTAINER_BACKEND=docker taf-mosdepth mosdepth -n sample sample.bam
+  Podman: TAFFISH_CONTAINER_BACKEND=podman taf-mosdepth mosdepth -n sample sample.bam
+  Apptainer (x86-64 Linux): TAFFISH_CONTAINER_BACKEND=apptainer taf-mosdepth mosdepth -n sample sample.bam
+Docker/Podman automatically request amd64; ARM hosts need amd64 emulation.
 
-  Quantized callable-style regions:
-    MOSDEPTH_Q0=NO_COVERAGE MOSDEPTH_Q1=LOW_COVERAGE taf-mosdepth -- -n --quantize 0:1:5:150: sample sample.bam
+Read-only shared reference (administrator prepares reference.fa and .fai once):
+  REFS=/srv/taffish/reference
+  Docker: TAFFISH_CONTAINER_BACKEND=docker TAFFISH_DOCKER_RUN_ARGS="-v '$REFS:/refs:ro'" taf-mosdepth mosdepth -n -f /refs/reference.fa sample sample.cram
+  Podman: TAFFISH_CONTAINER_BACKEND=podman TAFFISH_PODMAN_RUN_ARGS="-v '$REFS:/refs:ro'" taf-mosdepth mosdepth -n -f /refs/reference.fa sample sample.cram
+  Apptainer: TAFFISH_CONTAINER_BACKEND=apptainer TAFFISH_APPTAINER_RUN_ARGS="--bind '$REFS:/refs:ro'" taf-mosdepth mosdepth -n -f /refs/reference.fa sample sample.cram
+The bind quoting also handles spaces in REFS. Resolve intended directory
+symlinks before binding. Users need directory search/file read permission;
+outputs belong in their own writable project. If a site disallows external
+binds, use reference.fa and its index in the project and pass -f reference.fa.
+No reference download or automatic database discovery is performed.
+Verify the reference assembly/checksum yourself: successful coverage output does
+not prove FASTA sequence identity, because read bases need not be decoded.
 
-  CRAM with reference FASTA:
-    taf-mosdepth -- -n --fast-mode -f reference.fa sample sample.cram
+Outputs use your prefix:
+  .mosdepth.summary.txt / .mosdepth.global.dist.txt
+  .per-base.bed.gz (unless -n), or .per-base.d4 (--d4)
+  .regions.bed.gz (--by), .thresholds.bed.gz (--thresholds)
+  .quantized.bed.gz (--quantize); compressed outputs may have CSI indexes.
+Per-base and D4 output can be large. Use -n when you only need summaries.
 
-Common options:
-  -n, --no-per-base        Skip per-base BED.gz output.
-  -x, --fast-mode          Skip CIGAR/mate-overlap correction for speed.
-  -a, --fragment-mode      Count full proper-pair fragment coverage.
-  -b, --by BED|WINDOW      Summarize each BED interval or fixed window.
-  -T, --thresholds LIST    Bases covered at each threshold for each interval.
-  -q, --quantize SEGMENTS  Merge adjacent bases into coverage bins.
-  -c, --chrom CHROM        Restrict to one chromosome.
-  -f, --fasta FASTA        Reference FASTA for CRAM input.
-  -t, --threads INT        BAM decompression threads.
+Offline HTML plots (same backend selection; no server or port):
+  taf-mosdepth plot-dist.py -o distribution.html sample.mosdepth.global.dist.txt
+  taf-mosdepth plot-dist.py -o comparison.html sample.mosdepth.global.dist.txt other.mosdepth.global.dist.txt
+  taf-mosdepth plot-dist.py -o "'coverage report.html'" "'sample result.mosdepth.global.dist.txt'"
+Open the HTML directly in a browser: hover, drag to zoom, double-click to reset.
+The directory must exist; an existing output is overwritten. Use a new filename
+to retain an old report. Keep raw tables: upstream filtering/downsampling remain.
 
-Packaged commands:
-  mosdepth, mosdepth_d4
-
-Platform:
-  Official upstream binaries are x86-64 static executables.
-  Docker and Podman runs request --platform linux/amd64.
-  On arm64 hosts this is amd64 emulation, not native arm64 support.
-
-License:
-  TAFFISH app packaging: Apache-2.0.
-  Upstream software: MIT.
-  Bundled components, data, models, and external resources keep their
-  own license terms.
-
-Boundaries:
-  Inputs should be sorted and indexed BAM or CRAM files prepared outside this
-  app. Alignment, BAM sorting/indexing, reference genome management, and
-  plotting are separate workflow steps.
-  CRAM input may require -f reference.fa or site reference configuration.
-  D4 support is available through mosdepth_d4 --d4, but smoke does not run a
-  full D4 write path because D4 output size depends strongly on reference
-  lengths and data.
+Troubleshooting:
+  Missing index: sort/index BAM or CRAM with a separate tool first.
+  CRAM error: provide the exact matching readable FASTA and index with -f.
+  Permission error: check input access, shared bind and writable output prefix.
+  Failed run: retain logs, fix input and rerun with a new prefix; partial output
+    may remain and is not evidence of success.
+  Plot error: pass readable distribution tables and a writable output directory.
+    A failed write may leave a partial HTML; retain the log and regenerate it.

@@ -1,16 +1,10 @@
 [package]
 name = "mosdepth"
 kind = "tool"
-version = "0.3.14"
-release = 2
+version = "0.3.15"
+release = 1
 license = "Apache-2.0"
 main = "src/main.taf"
-
-[meta]
-domain = "bio"
-categories = ["coverage", "depth", "alignment", "quality-control", "bam", "cram"]
-keywords = ["mosdepth", "coverage", "depth", "BAM", "CRAM", "BED", "D4", "per-base", "per-region", "quantize", "thresholds", "fragment-mode"]
-description = "Fast BAM/CRAM depth and coverage calculation for WGS, exome, and targeted sequencing."
 
 [repository]
 url = "https://github.com/taffish/mosdepth"
@@ -23,9 +17,15 @@ pipe = true
 command_mode = true
 
 [container]
-image = "ghcr.io/taffish/mosdepth:0.3.14-r2"
+image = "ghcr.io/taffish/mosdepth:0.3.15-r1"
 dockerfile = "docker/Dockerfile"
 build_platforms = "linux/amd64"
+
+[meta]
+domain = "bio"
+categories = ["coverage", "depth", "alignment", "quality-control", "bam", "cram"]
+keywords = ["mosdepth", "coverage", "depth", "BAM", "CRAM", "BED", "D4", "per-base", "per-region", "quantize", "thresholds", "fragment-mode", "exclude-tag"]
+description = "Fast BAM/CRAM depth and coverage calculation for WGS, exome, and targeted sequencing."
 
 [upstream]
 name = "mosdepth"
@@ -33,9 +33,9 @@ type = "github"
 repo = "brentp/mosdepth"
 homepage = "https://github.com/brentp/mosdepth"
 manual = "https://github.com/brentp/mosdepth#usage"
-release_url = "https://github.com/brentp/mosdepth/releases/tag/v0.3.14"
-downloads = "https://github.com/brentp/mosdepth/releases/download/v0.3.14/mosdepth; https://github.com/brentp/mosdepth/releases/download/v0.3.14/mosdepth_d4; https://github.com/brentp/mosdepth/archive/refs/tags/v0.3.14.tar.gz"
-version = "0.3.14"
+release_url = "https://github.com/brentp/mosdepth/releases/tag/v0.3.15"
+downloads = "https://github.com/brentp/mosdepth/releases/download/v0.3.15/mosdepth; https://github.com/brentp/mosdepth/releases/download/v0.3.15/mosdepth_d4; https://codeload.github.com/brentp/mosdepth/tar.gz/refs/tags/v0.3.15"
+version = "0.3.15"
 license = "MIT"
 citation = "Pedersen and Quinlan 2018, mosdepth: quick coverage calculation for genomes and exomes"
 doi = "10.1093/bioinformatics/btx699"
@@ -46,5 +46,5 @@ strip_prefix = "v"
 [smoke]
 backend = "docker"
 timeout = 120
-exist = ["mosdepth", "mosdepth_d4", "sh", "grep", "gzip", "ldd"]
-test = ["mosdepth --version | grep -Fx 'mosdepth 0.3.14' >/dev/null && mosdepth --help 2>&1 | grep -F 'Usage: mosdepth [options]' >/dev/null && mosdepth_d4 --help 2>&1 | grep -F -- '--d4' >/dev/null && { ldd $(command -v mosdepth) 2>&1 || true; } | grep -E '(not a dynamic executable|statically linked)' >/dev/null", "mkdir -p /tmp/taf-mosdepth-summary && cd /tmp/taf-mosdepth-summary && mosdepth -n out /opt/mosdepth/share/testdata/ovl.bam && test -s out.mosdepth.summary.txt && test -s out.mosdepth.global.dist.txt && grep -F 'MT\t16569\t80\t0.00\t0\t1' out.mosdepth.summary.txt >/dev/null && test ! -e out.per-base.bed.gz", "mkdir -p /tmp/taf-mosdepth-perbase && cd /tmp/taf-mosdepth-perbase && mosdepth --fast-mode out /opt/mosdepth/share/testdata/ovl.bam && test -s out.per-base.bed.gz && gzip -cd out.per-base.bed.gz | grep -F 'MT\t6\t42\t2' >/dev/null && grep -F 'total\t16569\t116\t0.01\t0\t2' out.mosdepth.summary.txt >/dev/null", "mkdir -p /tmp/taf-mosdepth-regions && cd /tmp/taf-mosdepth-regions && mosdepth -n --by /opt/mosdepth/share/testdata/track.bed --thresholds 0,1,2 out /opt/mosdepth/share/testdata/ovl.bam && test -s out.regions.bed.gz && test -s out.thresholds.bed.gz && gzip -cd out.regions.bed.gz | grep -F 'MT\t2\t80\taregion\t1.00' >/dev/null && gzip -cd out.thresholds.bed.gz | grep -F 'MT\t2\t80\taregion\t78\t78\t0' >/dev/null", "mkdir -p /tmp/taf-mosdepth-quant && cd /tmp/taf-mosdepth-quant && MOSDEPTH_Q0=NO_COVERAGE MOSDEPTH_Q1=COVERED mosdepth -n --quantize 0:1:1000 out /opt/mosdepth/share/testdata/ovl.bam && test -s out.quantized.bed.gz && gzip -cd out.quantized.bed.gz | grep -F 'MT\t0\t80\tCOVERED' >/dev/null && gzip -cd out.quantized.bed.gz | grep -F 'MT\t80\t16569\tNO_COVERAGE' >/dev/null", "mkdir -p /tmp/taf-mosdepth-chrom-end && cd /tmp/taf-mosdepth-chrom-end && mosdepth -n --by /opt/mosdepth/share/testdata/chrom-end/region-not-ok.bed out /opt/mosdepth/share/testdata/chrom-end/minimal.bam && test -s out.mosdepth.summary.txt && test -s out.regions.bed.gz"]
+exist = ["mosdepth", "mosdepth_d4", "sh", "grep", "gzip", "awk", "python3", "plot-dist.py"]
+test = ["sh /opt/mosdepth/share/taffish/smoke.sh identity", "sh /opt/mosdepth/share/taffish/smoke.sh help", "sh /opt/mosdepth/share/taffish/smoke.sh summary", "sh /opt/mosdepth/share/taffish/smoke.sh perbase", "sh /opt/mosdepth/share/taffish/smoke.sh regions", "sh /opt/mosdepth/share/taffish/smoke.sh quantize", "sh /opt/mosdepth/share/taffish/smoke.sh tags", "sh /opt/mosdepth/share/taffish/smoke.sh d4", "sh /opt/mosdepth/share/taffish/smoke.sh chrom-end", "sh /opt/mosdepth/share/taffish/smoke.sh plot", "sh /opt/mosdepth/share/taffish/smoke.sh plot-errors"]

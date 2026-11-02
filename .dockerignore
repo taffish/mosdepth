@@ -1,0 +1,6 @@
+.git
+target
+README.md
+release.md
+.DS_Store
+**/._*
