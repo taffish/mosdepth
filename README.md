@@ -1,16 +1,39 @@
-# taf-mosdepth
+# mosdepth
 
-Mosdepth `0.3.15-r1` calculates depth and coverage from sorted, indexed BAM/CRAM
-files. The default command is `mosdepth`; `mosdepth_d4` provides D4 output.
-The official upstream programs and algorithms are unchanged.
+mosdepth calculates sequencing depth and coverage from sorted, indexed BAM or CRAM files.
 
-Package: `mosdepth`; command: `taf-mosdepth`; kind: `tool`.
-Image: `ghcr.io/taffish/mosdepth:0.3.15-r1`; native platform: `linux/amd64`.
-Upstream: v0.3.15 (MIT); packaging: Apache-2.0.
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-## Install and start
+**TAFFISH Tool** · `mosdepth` · `0.3.15-r1` · [Upstream](https://github.com/brentp/mosdepth) · [TAFFISH Hub](https://taffish.github.io/en/apps/mosdepth/0.3.15-r1/)
 
-After publication:
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
+
+## Installation
+
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
+
+Container platforms: `linux/amd64`.
+
+```sh
+taf update
+taf install mosdepth 0.3.15-r1
+```
+
+## Quick Start
+
+Place the coordinate-sorted BAM `sample.bam` and its index in a writable working directory.
+
+```sh
+taf-mosdepth-v0.3.15-r1 mosdepth -n sample sample.bam
+```
+
+Open `sample.mosdepth.summary.txt` for coverage statistics; `-n` skips per-base output.
+
+## Usage
+
+### Install and start
+
+Install this release from TAFFISH Hub:
 
 ```sh
 taf install mosdepth 0.3.15-r1
@@ -19,11 +42,11 @@ taf-mosdepth -- --help
 taf-mosdepth mosdepth -n sample sample.bam
 ```
 
-For this unsubmitted candidate, run `taf check` and `taf build` in the app root,
+To test a local checkout, run `taf check` and `taf build` in the app root,
 then replace `taf-mosdepth` in examples with `./target/taf-mosdepth-v0.3.15-r1`
 (or install locally with `taf install --from .`).
 
-## Command mode and paths
+### Command mode and paths
 
 Wrapper `--help`, `--version`, and `--compile` describe the app or runner.
 `taf-mosdepth -- --help` and `taf-mosdepth -- --version` reach upstream.
@@ -42,7 +65,7 @@ Work in a writable project directory. Relative inputs resolve there and the outp
 prefix may include an existing writable directory. Do not interpolate untrusted
 text as a shell expression; see `--compile` when checking a complex command.
 
-## Common tasks
+### Common tasks
 
 ```sh
 # Per-base BED.gz plus summary and distribution:
@@ -70,21 +93,37 @@ without it, default `-F 1796` already excludes all duplicate-flagged reads.
 `-t N` controls BAM decompression threads (default 0); it does not parallelize
 the main coverage calculation.
 
-## Outputs and failures
+### TAFFISH help
 
-Outputs use the supplied prefix: `.mosdepth.summary.txt`,
-`.mosdepth.global.dist.txt`, `.per-base.bed.gz` (unless `-n`),
-`.regions.bed.gz` (`--by`), `.thresholds.bed.gz` (`--thresholds`),
-`.quantized.bed.gz` (`--quantize`), or `.per-base.d4` (`mosdepth_d4 --d4`).
-Indexed compressed outputs may also have CSI files.
+```sh
+taf-mosdepth-v0.3.15-r1 --help
+```
 
-The program does not sort/index alignments, acquire a reference, or manage a
-database. Missing indexes, invalid options, unreadable inputs or unwritable output
-directories are errors. A failed run may leave partial outputs: retain the log,
-correct the input and use a new output prefix. It is not an atomic installer;
-do not treat an existing output as proof of a successful run.
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/mosdepth/0.3.15-r1/) for the original help and, where available, structured guides, parameters and command previews.
 
-## Backends, resources and sharing
+## Inputs and Outputs
+
+Use sorted, indexed BAM or CRAM files. The output prefix identifies the coverage summary, global distribution and any per-base or regional files. A failed run can leave partial results, so use a new prefix for a retry.
+
+## Technical Details
+
+Release: [v0.3.15-r1](https://github.com/taffish/mosdepth/tree/v0.3.15-r1) · [Package manifest](https://github.com/taffish/mosdepth/blob/bbb8c2ff43aeb67abafc15825e56707acaf7ca63/taffish.toml) · Image: `ghcr.io/taffish/mosdepth:0.3.15-r1`
+
+<details>
+<summary>Package overview</summary>
+
+Mosdepth `0.3.15-r1` calculates depth and coverage from sorted, indexed BAM/CRAM
+files. The default command is `mosdepth`; `mosdepth_d4` provides D4 output.
+The official upstream programs and algorithms are unchanged.
+
+Package: `mosdepth`; command: `taf-mosdepth`; kind: `tool`.
+Image: `ghcr.io/taffish/mosdepth:0.3.15-r1`; native platform: `linux/amd64`.
+Upstream: v0.3.15 (MIT); packaging: Apache-2.0.
+
+</details>
+
+<details>
+<summary>Backends, resources and sharing</summary>
 
 Native image: `linux/amd64`, using the two official static x86-64 binaries.
 The manifest does not claim native ARM64. Docker/Podman automatically request
@@ -131,7 +170,10 @@ Upstream `REF_PATH` may supply the FASTA default; pass it explicitly with
 Prefer explicit `-f` for reproducibility. Remote alignment URLs are outside this
 candidate's tested offline contract.
 
-## Offline distribution plots
+</details>
+
+<details>
+<summary>Offline distribution plots</summary>
 
 The independent upstream `plot-dist.py` reads one or more distribution tables
 and creates one standalone HTML file. Mosdepth does not call it automatically.
@@ -160,7 +202,10 @@ curve values and stdout summary are unchanged. The plots therefore do not show
 every raw point or excluded contig; retain the original distribution tables.
 This is not a new analysis algorithm or a TAFFISH report-render service.
 
-## Included scope
+</details>
+
+<details>
+<summary>Included scope</summary>
 
 The image includes both official binaries, upstream MIT license, README/CHANGES
 and the upstream tiny test directory at `/opt/mosdepth/share/testdata`, plus
@@ -172,7 +217,31 @@ is `/opt/mosdepth/bin/plot-dist.py`. Plotly and Mosdepth retain their MIT licens
 under `/opt/mosdepth/share/licenses/`. Plotly is a bundled runtime asset, not a
 downloadable model/database; no per-user or system-wide resource installer is needed.
 
-## Provenance, licenses and reproducibility
+</details>
+
+## Troubleshooting
+
+### Outputs and failures
+
+Outputs use the supplied prefix: `.mosdepth.summary.txt`,
+`.mosdepth.global.dist.txt`, `.per-base.bed.gz` (unless `-n`),
+`.regions.bed.gz` (`--by`), `.thresholds.bed.gz` (`--thresholds`),
+`.quantized.bed.gz` (`--quantize`), or `.per-base.d4` (`mosdepth_d4 --d4`).
+Indexed compressed outputs may also have CSI files.
+
+The program does not sort/index alignments, acquire a reference, or manage a
+database. Missing indexes, invalid options, unreadable inputs or unwritable output
+directories are errors. A failed run may leave partial outputs: retain the log,
+correct the input and use a new output prefix. It is not an atomic installer;
+do not treat an existing output as proof of a successful run.
+
+## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: MIT.
+
+### Provenance, licenses and reproducibility
 
 - Upstream tag: `v0.3.15`, commit `aa285a8d103de4982cbb2ffcef249c2b97ed09ca`.
 - Image: `ghcr.io/taffish/mosdepth:0.3.15-r1`; runtime: `mosdepth 0.3.15`.
@@ -204,3 +273,7 @@ Build-time checks are limited to exact version identity and one tiny coverage ru
 Full diagnostics remain maintainer evidence; tiny packaging tests are not
 scientific validation of a production dataset. Publication and public CI/Index
 verification remain separate steps.
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
