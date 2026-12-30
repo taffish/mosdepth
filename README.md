@@ -8,6 +8,10 @@ mosdepth calculates sequencing depth and coverage from sorted, indexed BAM or CR
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+mosdepth 0.3.15 provides two Linux amd64 binaries for BAM and CRAM coverage. Name `mosdepth` for standard output formats or `mosdepth_d4` for D4 support. `plot-dist.py` creates offline HTML plots and overwrites existing reports. Supply any required reference FASTA and indexes.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
